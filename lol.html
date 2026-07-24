@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>简易LOL单挑模拟器</title>
+<style>
+*{font-family:Microsoft YaHei;box-sizing:border-box;margin:0;padding:0;}
+body{background:#111;color:#fff;text-align:center;padding:20px;}
+#gameBox{width:700px;height:420px;background:#224422;margin:15px auto;position:relative;border:3px solid #666;overflow:hidden;}
+.hero{width:80px;height:60px;border-radius:8px;position:absolute;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:14px;text-align:center;padding:4px;}
+#player{background:#2986ff;left:80px;top:180px;}
+#enemy{background:#dd2222;right:80px;top:180px;}
+.hpBar{width:100%;height:8px;background:#333;position:absolute;top:-12px;border-radius:4px;}
+.hpInner{height:100%;background:#0f0;transition:0.2s;}
+.btn-group{margin-top:15px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;}
+button{padding:10px 14px;font-size:15px;border:none;border-radius:6px;cursor:pointer;}
+#qBtn{background:#6b48ff;color:#fff;}
+#wBtn{background:#32b864;color:#fff;}
+#eBtn{background:#e67e22;color:#fff;}
+#rBtn{background:#c0392b;color:#fff;}
+#resetBtn{background:#555;color:#fff;}
+#info{font-size:18px;margin:12px 0;height:24px;color:#ffdd44;}
+</style>
+</head>
+<body>
+<h2>简易LOL单挑模拟器</h2>
+<div id="info">准备战斗！</div>
+<div id="gameBox">
+    <div class="hero" id="player">
+        恶魔小丑拉克丝
+        <div class="hpBar"><div class="hpInner" id="pHp"></div></div>
+    </div>
+    <div class="hero" id="enemy">
+        杂耍天后阿狸
+        <div class="hpBar"><div class="hpInner" id="eHp"></div></div>
+    </div>
+</div>
+<div class="btn-group">
+    <button id="qBtn">Q 暗之禁锢</button>
+    <button id="wBtn">W 苏菲超薄护盾</button>
+    <button id="eBtn">E 扭曲空间</button>
+    <button id="rBtn">R 都晾起来吧</button>
+    <button id="resetBtn">重新开始</button>
+</div>
+
+<script>
+// 角色数据
+let playerHP = 100;
+let playerShield = 0; //护盾值
+let enemyHP = 100;
+const maxHP = 100;
+const pHpDom = document.getElementById('pHp');
+const eHpDom = document.getElementById('eHp');
+const infoDom = document.getElementById('info');
+
+// 更新血条
+function refreshHP(){
+    pHpDom.style.width = (playerHP/maxHP*100)+"%";
+    eHpDom.style.width = (enemyHP/maxHP*100)+"%";
+    if(playerHP < 30) pHpDom.style.background="#f22";
+    else pHpDom.style.background="#0f0";
+    if(enemyHP < 30) eHpDom.style.background="#f22";
+    else eHpDom.style.background="#0f0";
+}
+
+// 敌人反击逻辑
+function enemyAttack(){
+    let dmg = Math.floor(Math.random()*12+8);
+    //优先消耗护盾
+    if(playerShield > 0){
+        if(playerShield >= dmg){
+            playerShield -= dmg;
+            infoDom.innerText = `敌方发起攻击！护盾抵挡${dmg}伤害！剩余护盾：${playerShield}`;
+        }else{
+            let leftDmg = dmg - playerShield;
+            playerShield = 0;
+            playerHP -= leftDmg;
+            infoDom.innerText = `护盾破碎！敌方造成${leftDmg}点伤害`;
+        }
+    }else{
+        playerHP -= dmg;
+        infoDom.innerText = `敌方发起攻击！造成${dmg}点伤害`;
+    }
+    checkGameOver();
+    refreshHP();
+}
+
+function checkGameOver(){
+    if(enemyHP <= 0){
+        infoDom.innerText = "🎉恭喜！杂耍天后阿狸被你击杀，胜利！";
+        disableBtn();
+        return true;
+    }
+    if(playerHP <= 0){
+        infoDom.innerText = "💀你被杂耍天后阿狸击杀，游戏失败！";
+        disableBtn();
+        return true;
+    }
+    return false;
+}
+function disableBtn(){
+    document.querySelectorAll("button").forEach(b=>b.disabled=true);
+}
+function enableBtn(){
+    document.querySelectorAll("button").forEach(b=>b.disabled=false);
+}
+
+// Q 暗之禁锢
+document.getElementById('qBtn').onclick = function(){
+    if(checkGameOver()) return;
+    let damage = Math.floor(Math.random()*15+15);
+    enemyHP -= damage;
+    infoDom.innerText = `释放【暗之禁锢】！造成${damage}伤害！`;
+    refreshHP();
+    setTimeout(enemyAttack,600);
+}
+
+// W 苏菲超薄护盾
+document.getElementById('wBtn').onclick = function(){
+    if(checkGameOver()) return;
+    playerShield += 25;
+    infoDom.innerText = `开启【苏菲超薄护盾】，获得25点护盾！`;
+    refreshHP();
+    setTimeout(enemyAttack,600);
+}
+
+// E 扭曲空间
+document.getElementById('eBtn').onclick = function(){
+    if(checkGameOver()) return;
+    let damage = Math.floor(Math.random()*12+18);
+    enemyHP -= damage;
+    infoDom.innerText = `展开【扭曲空间】！造成${damage}伤害！`;
+    refreshHP();
+    setTimeout(enemyAttack,600);
+}
+
+// R 都晾起来吧
+document.getElementById('rBtn').onclick = function(){
+    if(checkGameOver()) return;
+    let damage = Math.floor(Math.random()*25+30);
+    enemyHP -= damage;
+    infoDom.innerText = `终极技能【都晾起来吧】释放！造成${damage}高额伤害！`;
+    refreshHP();
+    setTimeout(enemyAttack,600);
+}
+
+//重置
+document.getElementById('resetBtn').onclick = function(){
+    playerHP = maxHP;
+    playerShield = 0;
+    enemyHP = maxHP;
+    infoDom.innerText = "准备战斗！";
+    refreshHP();
+    enableBtn();
+}
+refreshHP();
+</script>
+</body>
+</html>
